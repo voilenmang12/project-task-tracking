@@ -52,6 +52,10 @@ function FlowCanvas({ flow, run: liveRun, runs = [], flows, onSelectFlow, onNewF
   const [dropping, setDropping] = React.useState(false);
   const [showReport, setShowReport] = React.useState(false);
   const plane = React.useRef(null);
+  const canvas = React.useRef(null);
+  // Panning: drag the empty board (or drag anywhere with the middle button) to scroll it.
+  const pan = React.useRef(null); // {x, y, left, top}
+  const [panning, setPanning] = React.useState(false);
   React.useEffect(() => {
     if (!notice) return undefined;
     const timer = setTimeout(() => setNotice(null), 2800);
@@ -142,6 +146,27 @@ function FlowCanvas({ flow, run: liveRun, runs = [], flows, onSelectFlow, onNewF
       if (to && to.id !== linking.from && !(to.after || []).includes(linking.from)) setAfter(to, [...(to.after || []), linking.from]);
       setLinking(null);
     }
+  };
+
+  // ---- panning the board ----
+  const onCanvasDown = (e) => {
+    const empty = e.target === canvas.current || e.target === plane.current;
+    if (linking || drag.current || !(e.button === 1 || (e.button === 0 && empty))) return;
+    e.preventDefault();
+    canvas.current.setPointerCapture(e.pointerId);
+    pan.current = { x: e.clientX, y: e.clientY, left: canvas.current.scrollLeft, top: canvas.current.scrollTop };
+    setPanning(true);
+  };
+  const onCanvasMove = (e) => {
+    const p = pan.current;
+    if (!p) return;
+    canvas.current.scrollLeft = p.left - (e.clientX - p.x);
+    canvas.current.scrollTop = p.top - (e.clientY - p.y);
+  };
+  const onCanvasUp = () => {
+    if (!pan.current) return;
+    pan.current = null;
+    setPanning(false);
   };
 
   // ---- auto layout: columns by arrow depth, rows in the current order ----
@@ -247,7 +272,9 @@ function FlowCanvas({ flow, run: liveRun, runs = [], flows, onSelectFlow, onNewF
         {notice && (
           <div className="flow-notice" role="status" onMouseEnter={() => setNotice({ ...notice })}>{notice.text}</div>
         )}
-        <div className="canvas" onClick={(e) => { if (e.target === e.currentTarget || e.target === plane.current) setEdge(null); }}>
+        <div ref={canvas} className={`canvas ${panning ? 'panning' : ''}`} onClick={(e) => { if (e.target === e.currentTarget || e.target === plane.current) setEdge(null); }}
+          onPointerDown={onCanvasDown} onPointerMove={onCanvasMove} onPointerUp={onCanvasUp} onPointerCancel={onCanvasUp}
+          onMouseDown={(e) => { if (e.button === 1) e.preventDefault(); }}>
           <div ref={plane} className={`plane ${linking ? 'linking' : ''} ${dropping ? 'plane-drop' : ''}`} style={{ width, height }}
             onPointerMove={onPlaneMove} onPointerUp={onPlaneUp}
             onDragOver={(e) => {
