@@ -243,13 +243,15 @@ textarea.input { resize: vertical; font-family: inherit; }
 .chip-flow-running { background: var(--doing-soft); color: var(--doing); }
 .chip-flow-done { background: var(--done-soft); color: var(--done); }
 .chip-flow-paused { background: var(--ask-soft); color: var(--ask); }
-.flow { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.flow { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
 .flow-bar { display: flex; align-items: center; gap: 10px; padding: 8px 14px; border-bottom: 1px solid var(--line); background: var(--surface); flex-wrap: wrap; }
 .flow-assignee { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); margin-left: auto; }
 .flow-assignee .input { width: 150px; padding: 4px 8px; }
 .flow-body { flex: 1; min-height: 0; display: flex; }
 .canvas { flex: 1; min-width: 0; overflow: auto; background: var(--bg); }
 .plane { position: relative; background-image: radial-gradient(var(--line) 1px, transparent 1px); background-size: 20px 20px; touch-action: none; }
+.plane { cursor: grab; }
+.canvas.panning, .canvas.panning .plane { cursor: grabbing; user-select: none; }
 .plane.linking { cursor: crosshair; }
 .plane-empty { position: absolute; left: 40px; top: 40px; max-width: 560px; background: var(--surface); border: 1px dashed var(--line); border-radius: 12px; padding: 16px 20px; }
 .plane-empty p { margin: 4px 0; }
@@ -301,7 +303,7 @@ textarea.input { resize: vertical; font-family: inherit; }
 .split-left .tree-hint { margin: -14px 14px 24px; }
 .splitter { width: 8px; flex: none; cursor: col-resize; background: var(--line); touch-action: none; }
 .splitter:hover, .splitter:active { background: var(--accent); }
-.split-right { flex: 1; min-width: 0; display: flex; flex-direction: column; position: relative; }
+.split-right { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; position: relative; }
 .split-right > .empty { margin: auto; max-width: 420px; }
 .flow-pick { max-width: 260px; font-weight: 600; }
 .flow-body { position: relative; }
