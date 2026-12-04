@@ -152,3 +152,44 @@ test('one server per data folder', async () => {
     await fs.rm(root, { recursive: true, force: true });
   }
 });
+
+test('a lock left by a crashed server is taken over', async () => {
+  const root = await tempDir();
+  const lock = path.join(root, 'server.lock');
+  // A child Node process that has exited: its PID is gone.
+  const child = execFile(process.execPath, ['-e', '']);
+  await new Promise((resolve) => child.on('exit', resolve));
+  await fs.writeFile(lock, String(child.pid));
+  const release = await acquireLock(root);
+  try {
+    assert.equal(await fs.readFile(lock, 'utf8'), String(process.pid));
+  } finally {
+    await release();
+    await fs.rm(root, { recursive: true, force: true });
+  }
+});
+
+test('a lock whose PID now belongs to another program is taken over', async () => {
+  const root = await tempDir();
+  const lock = path.join(root, 'server.lock');
+  // Our own parent is alive; pretend Windows gave that PID to svchost.
+  await fs.writeFile(lock, String(process.ppid));
+  const release = await acquireLock(root, { processName: async () => 'svchost.exe' });
+  try {
+    assert.equal(await fs.readFile(lock, 'utf8'), String(process.pid));
+  } finally {
+    await release();
+    await fs.rm(root, { recursive: true, force: true });
+  }
+});
+
+test('a lock held by a live Node process is kept', async () => {
+  const root = await tempDir();
+  await fs.writeFile(path.join(root, 'server.lock'), String(process.ppid));
+  try {
+    await assert.rejects(acquireLock(root, { processName: async () => 'node.exe' }), /already served by PID/);
+    await assert.rejects(acquireLock(root, { processName: async () => null }), /already served by PID/);
+  } finally {
+    await fs.rm(root, { recursive: true, force: true });
+  }
+});
